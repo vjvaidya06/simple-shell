@@ -26,6 +26,7 @@ namespace mysh{
                 case '.': case '^': case '$': case '+': case '?': case '(' : case ')' : case '[' : case ']' : case '{' : case '}' : case '|' : case '\\' : 
                     regexstr += '\\';
                     //Allow fallthrough
+                    [[fallthrough]];
                 default:
                     regexstr += i;
             }

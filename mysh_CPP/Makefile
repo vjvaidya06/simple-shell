@@ -18,7 +18,7 @@ TARGET = mysh
 
 all: $(TARGET)
 
-$(TARGET): $(OBJS):
+$(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) -o $@ $^
 
 %.o: %.cpp

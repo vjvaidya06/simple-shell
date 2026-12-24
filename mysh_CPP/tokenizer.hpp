@@ -52,7 +52,7 @@ namespace mysh {
             Tokenizer() = default;
             void tokenize(std::string line);
 
-            const std::vector<std::string>& tokens(){
+            const std::vector<std::string>& getTokens(){
                 return this->tokens;
             };
             // std::optional<std::vector<const char*>> getCommand();

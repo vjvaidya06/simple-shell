@@ -53,7 +53,7 @@ namespace mysh {
             void tokenize(std::string line);
 
             const std::vector<std::string>& tokens(){
-                return tokens;
+                return this->tokens;
             };
             // std::optional<std::vector<const char*>> getCommand();
             // std::expected<std::vector<const char*>, CommandResult> getCommand();

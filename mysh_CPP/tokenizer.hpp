@@ -40,7 +40,8 @@ namespace mysh {
             void tokenizeWord(std::string_view token);
             // bool handleRedirect(std::size_t currentSize);
             bool checkRedirect(std::size_t currentSize);
-            void swapPipes();
+            // void swapPipes();
+            void initializeRedirects();
             // bool handleRedirects();
 
         public:
@@ -51,7 +52,7 @@ namespace mysh {
             Tokenizer() = default;
             void tokenize(std::string line);
 
-            const std::vector<std::string>& getTokens(){
+            const std::vector<std::string>& tokens(){
                 return tokens;
             };
             // std::optional<std::vector<const char*>> getCommand();

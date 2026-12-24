@@ -73,6 +73,7 @@ namespace mysh{
                     break;
                 case '|':
                     stdoutRedirect = PipeRedirect{};
+                    return true;
                     break;
                 default:
                     return true;
@@ -204,9 +205,17 @@ namespace mysh{
     // std::optional<std::vector<const char*>> Tokenizer::getCommand(){
     // Handle redirects from here. Set the redirect state. We maintain whatever the last redirect is.
     std::expected<std::vector<const char*>, CommandResult> Tokenizer::getCommand(){
-        if (std::holds_alternative<PipeRedirect>(stdoutRedirect)){
-            swapPipes();
-        }
+        //unsupported in GCC 14
+        // std::println("Called get command. Current state of tokens: {}", tokens);
+        // std::println("Called get command. Current state of tokens: ");
+        // for (const auto& t : tokens){
+        //     std::print("|{}, size: {}| ", t, t.size());
+        // }
+        std::println();
+        // if (std::holds_alternative<PipeRedirect>(stdoutRedirect)){
+        //     swapPipes();
+        // }
+        initializeRedirects();
         using CommandError = std::expected<std::vector<const char*>, CommandResult>;
         if (tokens.empty()){
             // return std::nullopt;
@@ -218,13 +227,23 @@ namespace mysh{
         //     end_pos++;
         // }
         for (std::size_t i = end_pos; i < tokens.size(); i++){
+            if (tokens[i].size() == 0){
+                //TODO: monkey patch, find the actual issue
+                continue;
+            }
             //Note that the command vector does not own the string
             //A trailing </> is treated as malformed
             // std::println("Token: {}, size: {}", tokens[i], tokens)
             // if (tokens[i].size() == 1 && isEndChar(tokens[i][0])){
             if (tokens[i].size() == 1){ 
+                if(!checkRedirect(i)){
+                    end_pos = i+1;
+                    return CommandError(std::unexpect, CommandResult::Malformed);
+                }
                 if (isEndChar(tokens[i][0])){
                     command.push_back(nullptr);
+                    end_pos = i;
+                    return CommandError(command);
                 }
                 // if (i > 0){
                     // std::println("Last token: {}, size: {}, char: {}", tokens[i-1], tokens[i-1].size(), tokens[i-1][0]);
@@ -235,20 +254,19 @@ namespace mysh{
                 //Malformed is only returned if the character in front of </> is and end char
                 //This means tokens[i+1] must exist
                 // if(!handleRedirect(i)){
-                if(!checkRedirect(i)){
-                    end_pos = i+1;
-                    return CommandError(std::unexpect, CommandResult::Malformed);
-                }
                     // }
                 // }
-                end_pos = i;
                 // return command;
                 // I have to do this, or RVO breaks
                 // Thank you Bjarne
                 // return std::optional<std::vector<const char*>>{command};
-                return CommandError(command);
             }
-            command.push_back(tokens[i].c_str());
+            //Remember not to push back end characters or </>
+            if (tokens[i].size() != 1 || (tokens[i][0] != '<' && tokens[i][0] != '>')){
+                command.push_back(tokens[i].c_str());
+            }else{
+                i++;
+            }
         }
         // return std::nullopt;
         return CommandError(std::unexpect, CommandResult::Incomplete);
@@ -260,6 +278,7 @@ namespace mysh{
     void Tokenizer::eraseCommand(){
         if (tokens[end_pos].size() != 1 || !isEndChar(tokens[end_pos][0])){
             std::println("Called erase without a full command");
+            std::println("Final token: {}. One after: {}", tokens[end_pos], tokens[end_pos + 1]);
             // return;
         }
         //If I forget this, command will be left with dangling pointers
@@ -278,9 +297,14 @@ namespace mysh{
     //We want to swap the states here
     //Swapping the actual pipes will have to be done in main
     //I don't like the logic being decoupled
-    void Tokenizer::swapPipes(){
-        stdinRedirect = stdoutRedirect;
-        stdoutRedirect = NoRedirect{};
+    void Tokenizer::initializeRedirects(){
+        if (std::holds_alternative<PipeRedirect>(stdoutRedirect)){
+            stdinRedirect = stdoutRedirect;
+            stdoutRedirect = NoRedirect{};
+        }else{
+            stdinRedirect = NoRedirect{};
+            stdoutRedirect = NoRedirect{};
+        }
         // std::swap()
     }
 }

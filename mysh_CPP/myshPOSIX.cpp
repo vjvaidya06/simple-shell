@@ -5,9 +5,11 @@
 #include <sys/wait.h>
 #include <variant>
 #include <utility>
+#include <fcntl.h>
 #include "tokenizer.hpp"
 #include "myshPOSIX.hpp"
 #include "builtins.hpp"
+#include "PosixFD.hpp"
 
 namespace mysh{
     void posixMain(){
@@ -25,7 +27,10 @@ namespace mysh{
         // std::string line = "cat README.md\n";
         // std::string line = "cat ../*.txt;";
         // std::string line = "cat >;";
-        std::string line = "cat < ./fruits.txt | tr -d '''\n' | sort | uniq -c | sort -n > fr.txt;";
+        std::string line = "cat < ./fruits.txt | tr -d \" \n\" | sort | uniq -c | sort -n > fr.txt;";
+        // std::string line = "cat < ./fruits.txt | tr -d \" \n\";";
+        // std::string line = "cat fruits.txt | wc -l\n";
+        // std::string line = "cat < fruits.txt;";
         /*
         ls -alh test space.txt ls;
         hmm |
@@ -37,17 +42,21 @@ namespace mysh{
         shell.runCommand();
         shell.runCommand();
         shell.runCommand();
+        shell.runCommand();
 
+    }
+    PosixShell::PosixShell(){
+        makePipe();
     }
     //Only call inside a child process
     // void handleRedirect(RedirectionState redirect, int targetFD){
-    void PosixShell::handleRedirect(RedirectionState from, RedirectionState to){
+    void PosixShell::handleRedirect(RedirectionState stdinRedirect, RedirectionState stdoutRedirect){
         //overkill
         /*std::visit([](auto&& arg) {
             using T = std::decay_t<decltype(arg)>;
             if constexpr (std::is_same_v<T, t>)
 
-        }, redirect);*/
+        }, redirect);
         if (std::holds_alternative<PipeRedirect>(from)){
             std::println("from Pipe");
         }
@@ -60,7 +69,47 @@ namespace mysh{
         }
         else if (std::holds_alternative<FileRedirect>(to)){
             std::println("File redirect to: {}", std::get<FileRedirect>(to).file.string());
+        }*/
+        if (std::holds_alternative<PipeRedirect>(stdinRedirect)){
+            // if (dup2(pipefd[0], STDIN_FILENO) == -1){
+            if (dup2(lastPipe->fd(), STDIN_FILENO) == -1){
+                // std::println(stderr, "dup2");
+                std::perror("dup2");
+            }
         }
+        else if (std::holds_alternative<FileRedirect>(stdinRedirect)){
+            auto filepath = std::get<FileRedirect>(stdinRedirect).file;
+            auto newIn = unistdHelper::PosixFD::open(filepath, O_RDONLY);
+            if (newIn.has_value()){
+                if (dup2(newIn->fd(), STDIN_FILENO) == -1){
+                    // std::println(stderr, "dup2");
+                    std::perror("dup2");
+                }
+            }else{
+                std::println("Open error: {}", newIn.error().message());
+            }
+        }
+        close(pipeOwner[0].release());
+        if (std::holds_alternative<PipeRedirect>(stdoutRedirect)){
+            if (dup2(pipefd[1], STDOUT_FILENO) == -1){
+                // std::println(stderr, "dup2");
+                std::perror("dup2");
+            }
+        }
+        else if (std::holds_alternative<FileRedirect>(stdoutRedirect)){
+            auto filepath = std::get<FileRedirect>(stdoutRedirect).file;
+            // int fo = open(out, O_WRONLY | O_CREAT, 0640);
+            auto newOut = unistdHelper::PosixFD::open(filepath, O_WRONLY | O_CREAT, 0640);
+            if (newOut.has_value()){
+                if (dup2(newOut->fd(), STDOUT_FILENO) == -1){
+                    // std::println(stderr, "dup2");
+                    std::perror("dup2");
+                }
+            }else{
+                std::println("Open error: {}", newOut.error().message());
+            }
+        }
+        close(pipeOwner[1].release());
     }
     void PosixShell::runCommand(){
         // std::optional<std::vector<const char*>> result = tokenizer.getCommand();
@@ -123,59 +172,75 @@ namespace mysh{
         // if (result.has_value()){
         if (result->size() > 0){
             auto command = *result;
-            pid_t pid = fork();
-            if (pid < 0){
-                std::println(stderr, "Fork failed");
+            std::print("Running: ");
+            for (const auto& w : command){
+                if (w != nullptr){
+                    std::print("{} ", w);
+                }
             }
-            else if (pid == 0){
-                //child
-                //Now we need to handle redirection logic
-                auto commandPath = which(std::filesystem::path(command[0]));
-                if (commandPath.has_value()){
-                    /*std::println("Executing {}", commandPath->string());
-                    std::println("Arguments: ");
-                    for (std::size_t i = 0; i < command.size() && command[i] != nullptr; i++){
-                        std::print("{} ", command[i]);
+            std::println();
+            // pid_t pid = fork();
+            switch (fork()) {
+                case -1:
+                    // std::println(stderr, "Fork failed");
+                    std::perror("Fork failed");
+                    break;
+                case 0: {
+                    //child
+                    //Unused file descriptors need to be closed. I can't rely on my destructor.
+                    //restore sigint
+                    signal(SIGINT, SIG_DFL);
+                    handleRedirect(tokenizer.stdin(), tokenizer.stdout());
+                    auto commandPath = which(std::filesystem::path(command[0]));
+                    if (commandPath.has_value()){
+                        //const cast is safe here
+                        execv(commandPath->string().c_str(), const_cast<char* const*>(command.data()));
+                        std::perror("execv");
+                        std::exit(1);
                     }
-                    std::println();*/
-                    //const cast is safe here
-                    std::print("Running: ");
-                    for (const auto& w : command){
-                        if (w != nullptr){
-                            std::print("{} ", w);
-                        }
+                    else{
+                        std::println("Error: {}", commandPath.error());
                     }
-                    std::println();
-                    execv(commandPath->string().c_str(), const_cast<char* const*>(command.data()));
+                    break;
                 }
-                else{
-                    std::println("Error: {}", commandPath.error());
-                }
-
-            }
-            else{
-                //parent
-                int status{};
-                wait(&status);
-                if (status != 0){
-                    std::println("Process exited with nonzero status {}", status);
-                }
+                default:
+                    //parent
+                    int status{};
+                    wait(&status);
+                    if (status != 0){
+                        std::println("Process exited with nonzero status {}", status);
+                    }
             }
         }
         tokenizer.eraseCommand();
         if (std::holds_alternative<PipeRedirect>(tokenizer.stdout())){
-            std::swap(pipefd[0], pipefd[1]);
+            // std::swap(pipefd[0], pipefd[1]);
+            /*int oldPipe = dup(pipefd[1]);
+            if (oldPipe == -1){
+                std::perror("dup");
+            }else{
+                lastPipe = unistdHelper::PosixFD(oldPipe);
+                makePipe();
+            }*/
+            lastPipe = std::move(pipeOwner[0]);
+            makePipe();
+        }else{
+            lastPipe = std::nullopt;
         }
         // }
     }
     //maybe we want to do this in the constructor
     void PosixShell::makePipe(){
         if (pipe(pipefd.data())){
-            std::println(stderr, "Pipe failed");
+            // std::println(stderr, "Pipe failed");
+            std::perror("pipe");
             std::exit(1);
         }
+        //Read end is 0, write end is 1
         pipeOwner[0].reset(pipefd[0]);
-        pipeOwner[0].reset(pipefd[1]);
+        pipeOwner[1].reset(pipefd[1]);
+        std::println("Made pipe. Fds: {} {}", pipefd[0], pipefd[1]);
+        // std::println("ctor");
     }
     void final_posixMain(){
         PosixShell shell{};

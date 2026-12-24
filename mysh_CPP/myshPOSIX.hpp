@@ -3,6 +3,7 @@
 
 #include <unistd.h>
 #include <array>
+#include <optional>
 #include "tokenizer.hpp"
 #include "PosixFD.hpp"
 
@@ -15,7 +16,7 @@ namespace mysh{
             std::array<int, 2> pipefd{};
             //We need a default constructor.
             std::array<unistdHelper::PosixFD, 2> pipeOwner{};
-            bool pipe_active{false};
+            std::optional<unistdHelper::PosixFD> lastPipe = std::nullopt;
 
             // void handleRedirect(RedirectionState redirect, int targetFD);
             void handleRedirect(RedirectionState from, RedirectionState to);
@@ -24,7 +25,8 @@ namespace mysh{
         public:
             //Set this back to private later
             Tokenizer tokenizer{};
-            PosixShell() = default;
+            // PosixShell() = default;
+            PosixShell();
             //Don't forget the Rule of 5
             // ~PosixShell();
             //Read the input, call the tokenizer

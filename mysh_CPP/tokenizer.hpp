@@ -15,8 +15,13 @@ namespace mysh {
     };
     enum class CommandResult{
         Malformed,
-        Incomplete
+        Incomplete,
+        //Should partial command and no tokens to read should be different states?
+        //In this build sure. I might remove this in the future, where I don't wanna erase an incomplete command
+        Empty
     };
+    template<class... Ts>
+    struct visitHelper : Ts... { using Ts::operator()...; };
     struct NoRedirect{};
     struct PipeRedirect{};
     struct FileRedirect{
@@ -33,17 +38,25 @@ namespace mysh {
             RedirectionState stdoutRedirect = NoRedirect{};
 
             void tokenizeWord(std::string_view token);
-            bool handleRedirect(std::size_t currentSize);
+            // bool handleRedirect(std::size_t currentSize);
+            bool checkRedirect(std::size_t currentSize);
+            void swapPipes();
+            // bool handleRedirects();
 
         public:
+            // RedirectionState stdinRedirect = NoRedirect{};
+            // RedirectionState stdoutRedirect = NoRedirect{};
+            const RedirectionState& stdin() const {return stdinRedirect; };
+            const RedirectionState& stdout() const {return stdoutRedirect; };
             Tokenizer() = default;
             void tokenize(std::string line);
 
             const std::vector<std::string>& getTokens(){
                 return tokens;
             };
-            std::optional<std::vector<const char*>> getCommand();
+            // std::optional<std::vector<const char*>> getCommand();
             // std::expected<std::vector<const char*>, CommandResult> getCommand();
+            std::expected<std::vector<const char*>, CommandResult> getCommand();
             void eraseCommand();
     };
 }

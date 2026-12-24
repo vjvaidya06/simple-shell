@@ -16,21 +16,69 @@ namespace mysh{
 
     //File redirection handler
     //getCommand needs to call this
-    bool Tokenizer::handleRedirect(std::size_t idx){
-        if (idx < tokens.size() - 1){
-            const auto& curtoken = tokens[idx];
-            if (curtoken.size() == 1){
-                if (curtoken[0] == '>' && std::holds_alternative<NoRedirect>(stdoutRedirect)){
-                    stdoutRedirect = FileRedirect{std::filesystem::path(tokens[idx+1])};
-                    return true;
+    //The reason I had this be one token long is because it's handled in getCommand
+    //I don't want it walking all of tokens
+    //Fix it
+    //Handle the case where an end character is next
+    //The way I've designed it an end character should always be last
+    //So this design shouldn't even work
+    //Again, there should never be a case where </> is the last character?
+    //Why? We leave the terminal in canonical mode. Every read line ends with a newline.
+    //End chars aren't part of command but they are part of tokens
+    bool Tokenizer::checkRedirect(std::size_t idx){
+        // std::println("Handling redirect on {}. Next char is {}", tokens[idx], tokens[idx+1]);
+        if (idx >= tokens.size()){
+            std::println("idx of {} too big. Tokens size: {}", idx, tokens.size());
+            return true;
+        }
+        const auto& curtoken = tokens[idx];
+        if (curtoken.size() == 1){
+            // if (idx >= tokens.size() - 1){
+            if (idx + 1 >= tokens.size()){
+                if (curtoken[0] == '|'){
+                    stdoutRedirect = PipeRedirect{};
                 }
-                else if (curtoken[0] == '<' && std::holds_alternative<NoRedirect>(stdinRedirect)){
-                    stdinRedirect = FileRedirect{std::filesystem::path(tokens[idx+1])};
+                return true;
+            }
+            switch (curtoken[0]){
+                case '>':
+                    // if (idx < tokens.size() - 1){
+                    if (tokens[idx+1].size() != 1 || !isEndChar(tokens[idx+1][0])){
+                    // if (&curtoken != &tokens.back()){
+                        stdoutRedirect = FileRedirect{std::filesystem::path(tokens[idx+1])};
+                        // stdoutRedirect = FileRedirect{std::filesystem::path(*(&curtoken + 1))};
+                        return true;
+                    }
+                    //malformed
+                    else{
+                        stdoutRedirect = NoRedirect{};
+                        stdinRedirect = NoRedirect{};
+                        return false;
+                    }
+                    break;
+                case '<':
+                    // if (idx < tokens.size() - 1){
+                    if (tokens[idx+1].size() != 1 || !isEndChar(tokens[idx+1][0])){
+                    // if (&curtoken != &tokens.back()){
+                        stdinRedirect = FileRedirect{std::filesystem::path(tokens[idx+1])};
+                        // stdinRedirect = FileRedirect{std::filesystem::path(*(&curtoken + 1))};
+                        return true;
+                    }
+                    //malformed
+                    else{
+                        stdoutRedirect = NoRedirect{};
+                        stdinRedirect = NoRedirect{};
+                        return false;
+                    }
+                    break;
+                case '|':
+                    stdoutRedirect = PipeRedirect{};
+                    break;
+                default:
                     return true;
-                }
             }
         }
-        return false;
+        return true;
     }
 
     //An individual word can have more than one token
@@ -62,6 +110,9 @@ namespace mysh{
                 //Destroy that extra empty string
                 else{
                     if (token.size() == 1){
+                        //TODO: Note that token becomes a dangling pointer after this
+                        //Make sure that isn't an issue
+                        //I guess it should just point to the new token we add
                         tokens.pop_back();
                     }
                     //Check if the second last token is < or >
@@ -70,7 +121,8 @@ namespace mysh{
                     if (tokens.size() > 0){
                         expandWildcard(&tokens);
                     }
-                    tokens.push_back(std::string(1, character));
+                    // tokens.push_back(std::string(1, character));
+                    tokens.emplace_back(std::string(1, character));
                     //Note that we can only redirect to one thing at a time
                     //handleRedirect(currentSize);
                     //pipes overrule file redirects
@@ -79,7 +131,8 @@ namespace mysh{
                     }*/
                 }
                 //Do we need this?
-                if (index != token.size() - 1){
+                // if (index != token.size() - 1){
+                if (index + 1 != token.size()){
                     tokens.push_back("");
                 }
             }
@@ -139,12 +192,26 @@ namespace mysh{
         }
     }
 
-    std::optional<std::vector<const char*>> Tokenizer::getCommand(){
-    // std::expected<std::vector<const char*>, CommandResult> Tokenizer::getCommand(){
-        // using CommandError = std::expected<std::vector<const char*>, CommandResult>;
+    //consider the ls > ; case, or the rm \n case
+    //I think I'll accept the limitation of not being able to name files end characters
+    //";" would not be a valid filename. " ;" would be.
+    //Then what should I do for ls > ;?
+    //Maybe I should use the malformed command pattern
+    //If I do: remember, check if the next character is an end character.
+    //If it is, then only do we panic
+    //Again there will never be a case when we get an incomplete command, canonical mode will take care of that for us
+    //Just in case, check for "ls >" and handle it. Checking ahead is undefined behavior
+    // std::optional<std::vector<const char*>> Tokenizer::getCommand(){
+    // Handle redirects from here. Set the redirect state. We maintain whatever the last redirect is.
+    std::expected<std::vector<const char*>, CommandResult> Tokenizer::getCommand(){
+        if (std::holds_alternative<PipeRedirect>(stdoutRedirect)){
+            swapPipes();
+        }
+        using CommandError = std::expected<std::vector<const char*>, CommandResult>;
         if (tokens.empty()){
-            return std::nullopt;
+            // return std::nullopt;
             // return CommandError(std::unexpect, CommandResult::Incomplete);
+            return CommandError(std::unexpect, CommandResult::Empty);
         }
         //TODO: Do we need this?
         // if (end_pos != 0){
@@ -152,37 +219,68 @@ namespace mysh{
         // }
         for (std::size_t i = end_pos; i < tokens.size(); i++){
             //Note that the command vector does not own the string
-            //A trailing </> is treated as a literal < or >
-            if (tokens[i].size() == 1 && isEndChar(tokens[i][0])){
-                command.push_back(nullptr);
-                /*if (i > 0){
-                    if (tokens[i].size() == 1){
-                        if (tokens[i][0] == '>' || tokens[i][0] == '<'){
-                            return CommandError(std::unexpect, CommandResult::Malformed);
-                        }
-                    }
-                }*/
+            //A trailing </> is treated as malformed
+            // std::println("Token: {}, size: {}", tokens[i], tokens)
+            // if (tokens[i].size() == 1 && isEndChar(tokens[i][0])){
+            if (tokens[i].size() == 1){ 
+                if (isEndChar(tokens[i][0])){
+                    command.push_back(nullptr);
+                }
+                // if (i > 0){
+                    // std::println("Last token: {}, size: {}, char: {}", tokens[i-1], tokens[i-1].size(), tokens[i-1][0]);
+                    // if (tokens[i-1].size() == 1){
+                    // if (tokens[i].size() == 1){
+                        //</> will always be a full token on their own
+                        // if (tokens[i-1][0] == '>' || tokens[i-1][0] == '<'){
+                //Malformed is only returned if the character in front of </> is and end char
+                //This means tokens[i+1] must exist
+                // if(!handleRedirect(i)){
+                if(!checkRedirect(i)){
+                    end_pos = i+1;
+                    return CommandError(std::unexpect, CommandResult::Malformed);
+                }
+                    // }
+                // }
                 end_pos = i;
                 // return command;
                 // I have to do this, or RVO breaks
                 // Thank you Bjarne
-                return std::optional<std::vector<const char*>>{command};
-                // return CommandError(command);
+                // return std::optional<std::vector<const char*>>{command};
+                return CommandError(command);
             }
             command.push_back(tokens[i].c_str());
         }
-        return std::nullopt;
-        // return CommandError(std::unexpect, CommandResult::Incomplete);
+        // return std::nullopt;
+        return CommandError(std::unexpect, CommandResult::Incomplete);
     }
 
+    //Should I still erase on incomplete command?
+    //Theoretically we should never be there
+    //Actually in the case of the malformed command we will be
     void Tokenizer::eraseCommand(){
         if (tokens[end_pos].size() != 1 || !isEndChar(tokens[end_pos][0])){
             std::println("Called erase without a full command");
-            return;
+            // return;
         }
         //If I forget this, command will be left with dangling pointers
         command.clear();
-        tokens.erase(tokens.begin(), tokens.begin() + end_pos + 1);
+        //Garbage data for tokens.size, there's nothing here
+        // std::println("Tokens size: {}, end_pos: {}", tokens.size(), end_pos);
+        // std::println("First elem? {}", tokens[0]);
+        // Just to be safe
+        if (tokens.size() > 0){
+            tokens.erase(tokens.begin(), tokens.begin() + end_pos + 1);
+        }
         end_pos = 0;
+    }
+
+    //Problem
+    //We want to swap the states here
+    //Swapping the actual pipes will have to be done in main
+    //I don't like the logic being decoupled
+    void Tokenizer::swapPipes(){
+        stdinRedirect = stdoutRedirect;
+        stdoutRedirect = NoRedirect{};
+        // std::swap()
     }
 }

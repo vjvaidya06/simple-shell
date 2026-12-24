@@ -1,22 +1,38 @@
+#ifndef _MYSH_POSIXMAIN_HPP
+#define _MYSH_POSIXMAIN_HPP
+
 #include <unistd.h>
-#include <vector>
+#include <array>
 #include "tokenizer.hpp"
+#include "PosixFD.hpp"
 
 namespace mysh{
     void posixMain();
     class PosixShell{
         private:
-            Tokenizer tokenizer;
             //Find an RAII way of managing this
-            int pipe[2];
-            bool pipe_active;
+            //use pipefd.data() to get the raw C style array when calling pipe
+            std::array<int, 2> pipefd{};
+            //We need a default constructor.
+            std::array<unistdHelper::PosixFD, 2> pipeOwner{};
+            bool pipe_active{false};
+
+            // void handleRedirect(RedirectionState redirect, int targetFD);
+            void handleRedirect(RedirectionState from, RedirectionState to);
+            void makePipe();
 
         public:
-            ~PosixShell();
+            //Set this back to private later
+            Tokenizer tokenizer{};
+            PosixShell() = default;
+            //Don't forget the Rule of 5
+            // ~PosixShell();
             //Read the input, call the tokenizer
             //Call command when encountering and end character
             void main();
-            //
-            void command(std::vector<std::string> tokens);
+            //Call getCommand and erase if Some()
+            void runCommand();
     };
 }
+
+#endif

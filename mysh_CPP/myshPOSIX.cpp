@@ -199,7 +199,9 @@ namespace mysh{
                     //restore sigint
                     signal(SIGINT, SIG_DFL);
                     handleRedirect(tokenizer.stdin(), tokenizer.stdout());
-                    auto commandPath = which(std::filesystem::path(command[0]));
+                    // auto commandPath = which(std::filesystem::path(command[0]));
+                    // This should never be called on a built-in
+                    auto commandPath = which(command[0]);
                     if (commandPath.has_value()){
                         //const cast is safe here
                         execv(commandPath->string().c_str(), const_cast<char* const*>(command.data()));
@@ -207,7 +209,7 @@ namespace mysh{
                         _exit(1);
                     }
                     else{
-                        std::println("Error: {}", commandPath.error());
+                        std::println("{}", commandPath.error());
                     }
                     break;
                 }

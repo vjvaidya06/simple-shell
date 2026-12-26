@@ -3,7 +3,7 @@
 #include <expected>
 #include <filesystem>
 #include <system_error>
-// #include <print>
+#include <format>
 #include <optional>
 #include "myshCommon.hpp"
 
@@ -52,10 +52,16 @@ namespace mysh{
         
     }
 
-    std::expected<std::filesystem::path, std::string> which(const std::filesystem::path executable){
+    //Maybe accept as a string view and then attempt to run the path constructor
+    // std::expected<std::filesystem::path, std::string> which(const std::filesystem::path executable){
+    std::expected<std::filesystem::path, std::string> which(std::string_view command){
         // using WhichError = std::expected<std::filesystem::path, std::error_code>;
         using WhichError = std::expected<std::filesystem::path, std::string>;
+        if (isBuiltin(command)){
+            return WhichError(std::unexpect, std::format("{}: shell built-in command", command));
+        }
         std::error_code ec{};
+        std::filesystem::path executable(command);
         if (executable.has_parent_path()){
             if (std::filesystem::exists(executable, ec)){
                 if (ec){
@@ -63,7 +69,7 @@ namespace mysh{
                 }
                 return WhichError(executable);
             }
-            return WhichError(std::unexpect, "Executable not found");
+            return WhichError(std::unexpect, std::format("{} not found", command));
         }
         std::vector<std::filesystem::path> paths = getPath();
         for (const auto& path : paths){
@@ -74,7 +80,7 @@ namespace mysh{
                 return WhichError(path / executable);
             }
         }
-        return WhichError(std::unexpect, "Executable not found");
+        return WhichError(std::unexpect, std::format("{} not found", command));
     }
 
 }

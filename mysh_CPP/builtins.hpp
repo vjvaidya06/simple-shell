@@ -3,6 +3,7 @@
 
 #include <filesystem>
 #include <expected>
+#include <string_view>
 #include <system_error>
 
 
@@ -19,7 +20,7 @@ namespace mysh{
     std::optional<std::error_code> cd(const std::optional<std::filesystem::path> destination);
     // std::optional<std::filesystem::path> which(const std::filesystem::path path);
     [[nodiscard]]
-    std::expected<std::filesystem::path, std::string> which(const std::filesystem::path executable);
+    std::expected<std::filesystem::path, std::string> which(std::string_view command);
     // bool isBuiltin(const std::string command);
 }
 

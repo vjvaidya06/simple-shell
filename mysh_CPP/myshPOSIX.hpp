@@ -35,6 +35,8 @@ namespace mysh{
             //Call getCommand and erase if Some()
             void runCommand();
     };
+    bool isInteractive();
+    void setStdinFile(std::filesystem::path file);
 }
 
 #endif

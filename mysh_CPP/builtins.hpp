@@ -7,6 +7,9 @@
 
 
 namespace mysh{
+    struct ExitException{
+        int code;
+    };
     [[noreturn]] void exit(int status_code);
     // std::filesystem::path pwd();
     [[nodiscard]]

@@ -15,9 +15,6 @@
 #endif
 
 namespace mysh{
-    struct ExitException{
-        int code;
-    };
     void exit(int status_code){
         throw ExitException{status_code};
     }

@@ -4,6 +4,7 @@
 #include <string_view>
 #include <ranges>
 #include "builtins.hpp"
+#include "tokenizer.hpp"
 #include "myshCommon.hpp"
 #if __has_include(<unistd.h>)
 #include "myshPOSIX.hpp"
@@ -12,8 +13,13 @@
 #endif
 
 namespace mysh{
-    void printPrefix(bool interactive){
+    void printPrefix(bool interactive, const TokenizerStates& state){
         if (!interactive){
+            return;
+        }
+        if (state == TokenizerStates::Quote){
+            std::print("then> ");
+            std::cout << std::flush;
             return;
         }
         auto getwd = mysh::pwd();

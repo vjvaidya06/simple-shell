@@ -1,11 +1,12 @@
 #ifndef MYSH_COMMON_HPP
 #define MYSH_COMMON_HPP
 
+#include "tokenizer.hpp"
 #include <filesystem>
 #include <vector>
 
 namespace mysh{
-    void printPrefix(bool interactive);
+    void printPrefix(bool interactive, const TokenizerStates& state);
     void handleBuiltin(std::vector<const char*> command);
     std::vector<std::filesystem::path> getPath();
     [[nodiscard]]

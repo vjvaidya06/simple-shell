@@ -1,5 +1,5 @@
-#ifndef _MYSH_BUILTINS_HPP
-#define _MYSH_BUILTINS_HPP
+#ifndef MYSH_BUILTINS_HPP
+#define MYSH_BUILTINS_HPP
 
 #include <filesystem>
 #include <expected>

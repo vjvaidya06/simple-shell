@@ -1,5 +1,5 @@
-#ifndef _MYSH_TOKENIZER
-#define _MYSH_TOKENIZER
+#ifndef MYSH_TOKENIZER
+#define MYSH_TOKENIZER
 
 #include <variant>
 #include <vector>

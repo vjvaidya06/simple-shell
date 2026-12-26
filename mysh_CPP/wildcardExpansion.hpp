@@ -1,5 +1,5 @@
-#ifndef _MYSH_WILDCARDS
-#define _MYSH_WILDCARDS
+#ifndef MYSH_WILDCARDS_HPP
+#define MYSH_WILDCARDS_HPP
 
 #include <vector>
 #include <string>

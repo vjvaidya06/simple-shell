@@ -1,5 +1,5 @@
-#ifndef _MYSH_POSIXMAIN_HPP
-#define _MYSH_POSIXMAIN_HPP
+#ifndef MYSH_POSIX_HPP
+#define MYSH_POSIX_HPP
 
 #include <unistd.h>
 #include <array>

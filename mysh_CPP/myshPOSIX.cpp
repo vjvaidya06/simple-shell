@@ -204,7 +204,7 @@ namespace mysh{
                         //const cast is safe here
                         execv(commandPath->string().c_str(), const_cast<char* const*>(command.data()));
                         std::perror("execv");
-                        std::exit(1);
+                        _exit(1);
                     }
                     else{
                         std::println("Error: {}", commandPath.error());

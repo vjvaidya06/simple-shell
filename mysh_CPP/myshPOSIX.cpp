@@ -149,8 +149,7 @@ namespace mysh{
                     std::println("Malformed command");
                     break;
                 case CommandResult::Incomplete:
-                    std::println("Incomplete command");
-                    break;
+                    return false;
                 case CommandResult::Empty:
                     // std::println("No command");
                     return false;
@@ -216,6 +215,7 @@ namespace mysh{
                     }
                     else{
                         std::println("{}", commandPath.error());
+                        _exit(0);
                     }
                     break;
                 }

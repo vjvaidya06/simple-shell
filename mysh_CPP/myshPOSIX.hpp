@@ -37,6 +37,7 @@ namespace mysh{
     };
     bool isInteractive();
     void setStdinFile(std::filesystem::path file);
+    std::filesystem::path getHome();
 }
 
 #endif

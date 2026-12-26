@@ -6,6 +6,13 @@
 // #include <print>
 #include <optional>
 #include <array>
+#include "myshCommon.hpp"
+
+#if __has_include(<unistd.h>)
+#include "myshPOSIX.hpp"
+#else
+#include "myshWindows.hpp"
+#endif
 
 namespace mysh{
     void exit(int status_code){
@@ -26,12 +33,13 @@ namespace mysh{
 
     std::optional<std::error_code> cd(const std::optional<std::filesystem::path> destination){
         std::error_code ec{};
+        std::filesystem::path home = getHome();
         if (!destination.has_value()){
             //No value, go to home
-            std::filesystem::current_path(std::getenv("HOME"), ec);
+            // std::filesystem::current_path(std::getenv("HOME"), ec);
+            std::filesystem::current_path(home, ec);
         }
         else if (destination.value().is_relative()){
-            std::filesystem::path home(std::getenv("HOME"));
             std::filesystem::current_path(home / *destination, ec);
         }
         //Absolute path

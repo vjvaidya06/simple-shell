@@ -250,6 +250,14 @@ namespace mysh{
         pipeOwner[1].reset(pipefd[1]);
         // std::println("ctor");
     }
+    std::filesystem::path getHome(){
+        char *home = std::getenv("HOME");
+        if (home == nullptr){
+            std::println(stderr, "$HOME environment variable unset");
+            std::exit(1);
+        }
+        return std::filesystem::path(home);
+    }
     bool isInteractive(){
         return isatty(STDIN_FILENO) != 0;
     }

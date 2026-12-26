@@ -30,4 +30,11 @@ namespace mysh{
         std::print("$ ");
         std::cout << std::flush;
     }
+    std::vector<std::filesystem::path> getPath(){
+#if __has_include(<unistd.h>)
+        char delimeter = ':';
+#else
+        char delimeter = ';';
+#endif
+    }
 }

@@ -8,8 +8,7 @@
 #include "PosixFD.hpp"
 
 namespace mysh{
-    void posixMain();
-    class PosixShell{
+    class Shell{
         private:
             //Find an RAII way of managing this
             //use pipefd.data() to get the raw C style array when calling pipe
@@ -25,10 +24,10 @@ namespace mysh{
         public:
             //Set this back to private later
             Tokenizer tokenizer{};
-            // PosixShell() = default;
-            PosixShell();
+            // Shell() = default;
+            Shell();
             //Don't forget the Rule of 5
-            // ~PosixShell();
+            // ~Shell();
             //Read the input, call the tokenizer
             //Call command when encountering and end character
             void main();

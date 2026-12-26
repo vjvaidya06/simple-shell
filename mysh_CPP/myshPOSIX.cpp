@@ -1,6 +1,5 @@
 #include <cstdlib>
 #include <filesystem>
-#include <ostream>
 #include <print>
 #include <string_view>
 #include <unistd.h>
@@ -10,7 +9,6 @@
 #include <variant>
 #include <utility>
 #include <fcntl.h>
-#include <iostream>
 #include "tokenizer.hpp"
 #include "myshPOSIX.hpp"
 #include "builtins.hpp"
@@ -18,64 +16,12 @@
 #include "myshCommon.hpp"
 
 namespace mysh{
-    void posixMain(){
-        //Ignore sigint
-        // std::signal(SIGINT, SIG_IGN);
-        //Multiple "s or ;s in one token breaks it
-        // std::string line = "ls -alh  > \"test space.txt\" # this is a comment\n ls; \"hmm\" ";
-        PosixShell shell{};
-        // std::string line = "ls    -alh  > \"test space.txt\" # this is a comment\nls ; \"hmm\" | ls; ls\n";
-        // std::string line = "cat ../*.txt | wc -l\n";
-        // std::string line = "cat ../*.txt | wc -l > file.txt\n";
-        // std::string line = "cat README.md | wc -l\n";
-        // std::string line = "cat README.md > file.txt\n";
-        // std::string line = "ls;\n";
-        // std::string line = "cat README.md\n";
-        // std::string line = "cat ../*.txt;";
-        // std::string line = "cat >;";
-        std::string line = "cat < ./fruits.txt | tr -d \" \n\" | sort | uniq -c | sort -n > fr.txt;";
-        // std::string line = "cat < ./fruits.txt | tr -d \" \n\";";
-        // std::string line = "cat fruits.txt | wc -l\n";
-        // std::string line = "cat < fruits.txt;";
-        /*
-        ls -alh test space.txt ls;
-        hmm |
-        ls ;
-        ls
-         */
-        shell.tokenizer.tokenize(line);
-        shell.runCommand();
-        shell.runCommand();
-        shell.runCommand();
-        shell.runCommand();
-        shell.runCommand();
-
-    }
-    PosixShell::PosixShell(){
+    Shell::Shell(){
         makePipe();
     }
     //Only call inside a child process
     // void handleRedirect(RedirectionState redirect, int targetFD){
-    void PosixShell::handleRedirect(RedirectionState stdinRedirect, RedirectionState stdoutRedirect){
-        //overkill
-        /*std::visit([](auto&& arg) {
-            using T = std::decay_t<decltype(arg)>;
-            if constexpr (std::is_same_v<T, t>)
-
-        }, redirect);
-        if (std::holds_alternative<PipeRedirect>(from)){
-            std::println("from Pipe");
-        }
-        else if (std::holds_alternative<FileRedirect>(from)){
-            std::println("File redirect from: {}", std::get<FileRedirect>(from).file.string());
-        }
-        
-        if (std::holds_alternative<PipeRedirect>(to)){
-            std::println("to Pipe");
-        }
-        else if (std::holds_alternative<FileRedirect>(to)){
-            std::println("File redirect to: {}", std::get<FileRedirect>(to).file.string());
-        }*/
+    void Shell::handleRedirect(RedirectionState stdinRedirect, RedirectionState stdoutRedirect){
         if (std::holds_alternative<PipeRedirect>(stdinRedirect)){
             // if (dup2(pipefd[0], STDIN_FILENO) == -1){
             if (dup2(lastPipe->fd(), STDIN_FILENO) == -1){
@@ -117,7 +63,7 @@ namespace mysh{
         }
         close(pipeOwner[1].release());
     }
-    bool PosixShell::runCommand(){
+    bool Shell::runCommand(){
         // std::optional<std::vector<const char*>> result = tokenizer.getCommand();
         std::expected<std::vector<const char*>, CommandResult> result = tokenizer.getCommand();
         // TODO: We use expected now, fix this
@@ -247,7 +193,7 @@ namespace mysh{
         return true;
     }
     //maybe we want to do this in the constructor
-    void PosixShell::makePipe(){
+    void Shell::makePipe(){
         if (pipe(pipefd.data())){
             // std::println(stderr, "Pipe failed");
             std::perror("pipe");
@@ -259,7 +205,7 @@ namespace mysh{
         // std::println("ctor");
     }
     
-    void PosixShell::reset(){
+    void Shell::reset(){
         tokenizer.reset();
         lastPipe = std::nullopt;
     }

@@ -6,6 +6,7 @@
 #include <string>
 #include <expected>
 #include <filesystem>
+#include <string_view>
 
 namespace mysh {
     enum class TokenizerStates{
@@ -50,7 +51,7 @@ namespace mysh {
             const RedirectionState& stdin() const {return stdinRedirect; };
             const RedirectionState& stdout() const {return stdoutRedirect; };
             Tokenizer() = default;
-            void tokenize(std::string line);
+            void tokenize(std::string_view line);
 
             const std::vector<std::string>& getTokens() const{
                 return tokens;

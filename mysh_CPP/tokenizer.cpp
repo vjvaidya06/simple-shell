@@ -155,7 +155,7 @@ namespace mysh{
     //TODO: Redirection
     //TODO: How do we handle redirection state when we hold multiple commands in a line?
     //Let getCommand handle it instead
-    void Tokenizer::tokenize(std::string line){
+    void Tokenizer::tokenize(std::string_view line){
         auto result = line | std::views::split(' ');
         for (auto&& word : result){
             std::string_view token(word.begin(), word.end());

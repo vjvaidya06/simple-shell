@@ -54,7 +54,7 @@ namespace mysh{
                 // std::println("Found filename {}", filename);
                 if (std::regex_match(filename, regexstr)){
                     // std::println("Found match {}", filename);
-                    matches.push_back(std::filesystem::path(directory / filename));
+                    matches.emplace_back(std::filesystem::path(directory / filename));
                 }
             }
         }
@@ -62,7 +62,7 @@ namespace mysh{
         //     std::println("Path: {}", path);
         // }
         if (matches.size() == 0){
-            matches.push_back(std::string(pattern));
+            matches.emplace_back(std::string(pattern));
         }
         // std::println("Name: {}", path.filename().string());
         // std::println("regex str: {}", regexstr);
@@ -104,7 +104,7 @@ namespace mysh{
                         tokens->pop_back();
                         foundMatch = true;
                     }
-                    tokens->push_back(std::filesystem::path(directory / filename));
+                    tokens->emplace_back(std::filesystem::path(directory / filename));
                 }
             }
         }

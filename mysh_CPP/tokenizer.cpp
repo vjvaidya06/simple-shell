@@ -103,7 +103,7 @@ namespace mysh{
                 }
                 //Do we need this?
                 if (index + 1 != token.size()){
-                    tokens.push_back("");
+                    tokens.emplace_back("");
                 }
             }
             last = index+1;
@@ -131,7 +131,7 @@ namespace mysh{
                     state = TokenizerStates::Comment;
                 }
                 else{
-                    tokens.push_back("");
+                    tokens.emplace_back("");
                 }
             }
             //Comment could end in the same token, so don't use else if
@@ -148,7 +148,7 @@ namespace mysh{
                 else{
                     if (newline+1 < token.length()){
                         token.remove_prefix(newline+1);
-                        tokens.push_back("");
+                        tokens.emplace_back("");
                     }
                     state = TokenizerStates::None;
                 }
@@ -201,7 +201,7 @@ namespace mysh{
             }
             //Remember not to push back end characters or </>
             if (tokens[i].size() != 1 || (tokens[i][0] != '<' && tokens[i][0] != '>')){
-                command.push_back(tokens[i].c_str());
+                command.emplace_back(tokens[i].c_str());
             }else{
                 i++;
             }

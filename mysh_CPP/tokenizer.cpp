@@ -142,6 +142,7 @@ namespace mysh{
                 }
                 else if (newline + 1 == token.size()){
                     state = TokenizerStates::None;
+                    tokens.emplace_back("\n");
                     continue;
                 }
                 else{

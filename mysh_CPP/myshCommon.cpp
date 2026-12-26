@@ -3,6 +3,8 @@
 #include <iostream>
 #include <string_view>
 #include <ranges>
+#include <csignal>
+#include <atomic>
 #include "builtins.hpp"
 #include "tokenizer.hpp"
 #include "myshCommon.hpp"
@@ -11,6 +13,8 @@
 #else
 #include "myshWindows.hpp"
 #endif
+
+//Use an atomic flag, then call reset from main
 
 namespace mysh{
     void printPrefix(bool interactive, const TokenizerStates& state){
@@ -105,5 +109,14 @@ namespace mysh{
                 }
             }
         }
+    }
+
+    extern "C" void sigint_handler(int sig){
+        std::signal(SIGINT, sigint_handler);
+        g_sigint_received.store(true, std::memory_order_relaxed);
+    }
+
+    void handleCtrlC(){
+        std::signal(SIGINT, sigint_handler);
     }
 }

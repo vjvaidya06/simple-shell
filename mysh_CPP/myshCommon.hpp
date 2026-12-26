@@ -4,6 +4,7 @@
 #include "tokenizer.hpp"
 #include <filesystem>
 #include <vector>
+#include <atomic>
 
 namespace mysh{
     void printPrefix(bool interactive, const TokenizerStates& state);
@@ -11,6 +12,8 @@ namespace mysh{
     std::vector<std::filesystem::path> getPath();
     [[nodiscard]]
     bool isBuiltin(std::string_view command);
+    void handleCtrlC();
+    inline constinit std::atomic<bool> g_sigint_received{false};
 }
 
 #endif

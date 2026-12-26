@@ -17,14 +17,11 @@ namespace mysh{
     void exit(int status_code){
         throw ExitException{status_code};
     }
-    //TODO: Make these std::expected
-    //std::filesystem::path pwd(){
     std::expected<std::filesystem::path, std::error_code> pwd(){
         using Result = std::expected<std::filesystem::path, std::error_code>;
         std::error_code ec{};
         std::filesystem::path cwd = std::filesystem::current_path(ec);
         if (ec){
-            // std::println("Threw error: {}", ec.message());
             return Result(std::unexpect, ec);
         }
         return Result(cwd);
@@ -34,8 +31,7 @@ namespace mysh{
         std::error_code ec{};
         std::filesystem::path home = getHome();
         if (!destination.has_value()){
-            //No value, go to home
-            // std::filesystem::current_path(std::getenv("HOME"), ec);
+            //No argument, go to home
             std::filesystem::current_path(home, ec);
         }
         else if (destination.value().is_relative()){
@@ -52,10 +48,7 @@ namespace mysh{
         
     }
 
-    //Maybe accept as a string view and then attempt to run the path constructor
-    // std::expected<std::filesystem::path, std::string> which(const std::filesystem::path executable){
     std::expected<std::filesystem::path, std::string> which(std::string_view command){
-        // using WhichError = std::expected<std::filesystem::path, std::error_code>;
         using WhichError = std::expected<std::filesystem::path, std::string>;
         if (isBuiltin(command)){
             return WhichError(std::unexpect, std::format("{}: shell built-in command", command));

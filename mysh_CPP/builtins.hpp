@@ -12,16 +12,12 @@ namespace mysh{
         int code;
     };
     [[noreturn]] void exit(int status_code);
-    // std::filesystem::path pwd();
     [[nodiscard]]
     std::expected<std::filesystem::path, std::error_code> pwd();
-    // std::error_code cd(const std::optional<std::filesystem::path> destination);
     [[nodiscard]]
     std::optional<std::error_code> cd(const std::optional<std::filesystem::path> destination);
-    // std::optional<std::filesystem::path> which(const std::filesystem::path path);
     [[nodiscard]]
     std::expected<std::filesystem::path, std::string> which(std::string_view command);
-    // bool isBuiltin(const std::string command);
 }
 
 #endif

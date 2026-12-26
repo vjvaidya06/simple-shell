@@ -14,8 +14,6 @@
 #include "myshWindows.hpp"
 #endif
 
-//Use an atomic flag, then call reset from main
-
 namespace mysh{
     void printPrefix(bool interactive, const TokenizerStates& state){
         if (!interactive){
@@ -111,6 +109,7 @@ namespace mysh{
         }
     }
 
+    //main will read this flag
     extern "C" void sigint_handler(int sig){
         std::signal(SIGINT, sigint_handler);
         g_sigint_received.store(true, std::memory_order_relaxed);

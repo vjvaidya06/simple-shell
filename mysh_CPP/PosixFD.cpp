@@ -47,13 +47,6 @@ namespace unistdHelper {
         }
         return std::expected<PosixFD, std::error_code>(std::in_place, PosixFD(fd));
     }
-    /*std::expected<PosixFD, std::error_code> PosixFD::open(const std::filesystem::path& path, int flags){
-        int fd = ::open(path.c_str(), flags);
-        if (fd == -1){
-            return std::expected<PosixFD, std::error_code>(std::unexpect, std::error_code(errno, std::generic_category()));
-        }
-        return std::expected<PosixFD, std::error_code>(std::in_place, PosixFD(fd));
-    }*/
 
     int PosixFD::release() noexcept{
         return std::exchange(m_fd, -1);

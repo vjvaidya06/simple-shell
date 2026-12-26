@@ -6,6 +6,6 @@ namespace mysh{
     void setStdinFile(std::filesystem::path file);
     bool isInteractive();
     std::filesystem::path getHome();
-    class Shell(){};
+    class Shell{};
 }
 #endif

@@ -1,27 +1,44 @@
+#include <cstdlib>
 #include <print>
-#include "myshPOSIX.hpp"
-
-int main (int argc, char **argv) {
-    // if (argc > 1){
-        // std::println("{} -> {}", argv[1], mysh::which(argv[1]).value_or("Not found"));
-        // std::println("{} -> {}", argv[1], mysh::which(argv[1]).transform([](const auto& p){return p.string();}).value_or("Not found"));
-    // }
-    /*bool interactive = false;
-    if (isatty(1) && argc == 1){
-        std::println("Welcome to my shell");
-        interactive = true;
-    }
-    else{
-        std::println("Batch mode");
-    }
-    mysh::posixMain();*/
-    // expandWildcard("*.txt");
-    // expandWildcard("/usr/bin/*.txt");
-    // mysh::expandWildcard("../*.txt");
+#include <filesystem>
+#include <iostream>
+#include <string>
+#include "myshCommon.hpp"
+#include "builtins.hpp"
 #if __has_include(<unistd.h>)
-    mysh::posixMain();
+#include "myshPOSIX.hpp"
 #else
-    std::println("System currently unsupported");
+#include "myshWindows.hpp"
 #endif
+int main (int argc, char **argv) {
+    try{
+        bool interactive = mysh::isInteractive();
+        std::filesystem::path home = mysh::getHome();
+        if (argc > 1){
+            interactive = true;
+            std::filesystem::path stdinFile(argv[1]);
+            if (!std::filesystem::exists(stdinFile)){
+                std::println("File {} doesn't exist", argv[1]);
+                mysh::exit(1);
+            }
+        }
+        mysh::handleCtrlC();
+        mysh::Shell shell{};
+        mysh::printPrefix(interactive, shell.tokenizer.getState());
+        std::string input{};
+        while (std::getline(std::cin, input)){
+            input += '\n';
+            if (mysh::g_sigint_received.exchange(false, std::memory_order_relaxed)){
+                shell.reset();
+            }
+            shell.tokenizer.tokenize(input);
+
+            while (shell.runCommand()){}
+
+            mysh::printPrefix(interactive, shell.tokenizer.getState());
+        }
+    } catch (const mysh::ExitException& e){
+        return e.code;
+    }
     return 0;
 }

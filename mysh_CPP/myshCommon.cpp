@@ -18,8 +18,7 @@ namespace mysh{
             return;
         }
         if (state == TokenizerStates::Quote){
-            std::print("then> ");
-            std::cout << std::flush;
+            std::cout << "then> " << std::flush;
             return;
         }
         auto getwd = mysh::pwd();
@@ -36,8 +35,7 @@ namespace mysh{
         else{
             std::print("[PWD Fail]");
         }
-        std::print("$ ");
-        std::cout << std::flush;
+        std::cout << "$ " << std::flush;
     }
     std::vector<std::filesystem::path> getPath(){
 #if __has_include(<unistd.h>)

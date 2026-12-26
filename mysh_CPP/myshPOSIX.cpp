@@ -15,6 +15,7 @@
 #include "myshPOSIX.hpp"
 #include "builtins.hpp"
 #include "PosixFD.hpp"
+#include "myshCommon.hpp"
 
 namespace mysh{
     void posixMain(){
@@ -177,6 +178,11 @@ namespace mysh{
         // if (result.has_value()){
         if (result->size() > 0){
             auto command = *result;
+            if (isBuiltin(command[0])){
+                handleBuiltin(command);
+                tokenizer.eraseCommand();
+                return true;
+            }
             //TODO: ifbuiltin, handlebuiltin and return true
             //check command[0]
             //TODO: still need a handler for a solitary end character

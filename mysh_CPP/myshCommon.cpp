@@ -63,4 +63,43 @@ namespace mysh{
     bool isBuiltin(std::string_view command){
         return (command == "exit" || command == "pwd" || command == "cd" || command == "which");
     }
+
+    //For now I won't support redirection on builtins
+    void handleBuiltin(std::vector<const char*> command){
+        if (command.size() == 0){
+            return;
+        }
+        std::string_view firstToken(command[0]);
+        if (firstToken == "which"){
+            if (command.size() == 1){
+                std::println();
+                return;
+            }
+            auto result = mysh::which(command[1]);
+            if (!result.has_value()){
+                std::println("{}", result.error());
+                return;
+            }
+            std::println("{}", result->string());
+        }
+        else if (firstToken == "exit"){
+            mysh::exit(0);
+        }
+        else if (firstToken == "pwd"){
+            auto result = mysh::pwd();
+            if (!result.has_value()){
+                std::println("{}", result.error().message());
+                return;
+            }
+            std::println("{}", mysh::pwd()->string());
+        }
+        else if (firstToken == "cd"){
+            if (command.size() == 1){
+                auto result = mysh::cd(std::nullopt);
+                if (result.has_value()){
+                    std::println("{}", result->message());
+                }
+            }
+        }
+    }
 }

@@ -140,6 +140,10 @@ namespace mysh{
                 if (newline == std::string::npos){
                     continue;
                 }
+                else if (newline + 1 == token.size()){
+                    state = TokenizerStates::None;
+                    continue;
+                }
                 else{
                     if (newline+1 < token.length()){
                         token.remove_prefix(newline+1);

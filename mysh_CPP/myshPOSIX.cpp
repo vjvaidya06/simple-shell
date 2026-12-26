@@ -1,4 +1,8 @@
+#include <cstdlib>
+#include <filesystem>
+#include <ostream>
 #include <print>
+#include <string_view>
 #include <unistd.h>
 #include <csignal>
 #include <cstdio>
@@ -6,6 +10,7 @@
 #include <variant>
 #include <utility>
 #include <fcntl.h>
+#include <iostream>
 #include "tokenizer.hpp"
 #include "myshPOSIX.hpp"
 #include "builtins.hpp"
@@ -111,7 +116,7 @@ namespace mysh{
         }
         close(pipeOwner[1].release());
     }
-    void PosixShell::runCommand(){
+    bool PosixShell::runCommand(){
         // std::optional<std::vector<const char*>> result = tokenizer.getCommand();
         std::expected<std::vector<const char*>, CommandResult> result = tokenizer.getCommand();
         // TODO: We use expected now, fix this
@@ -146,13 +151,13 @@ namespace mysh{
                     std::println("Incomplete command");
                     break;
                 case CommandResult::Empty:
-                    std::println("No command");
-                    return;
+                    // std::println("No command");
+                    return false;
             }
             tokenizer.eraseCommand();
-            return;
+            return false;
         }
-        std::print("Stdin Status: ");
+        /*std::print("Stdin Status: ");
         std::visit(visitHelper {
             [](std::same_as<NoRedirect> auto) {std::println("No redirect");},
             [](std::same_as<FileRedirect> auto val) {std::println("Redirect to {}", val.file.string());},
@@ -166,24 +171,27 @@ namespace mysh{
             [](std::same_as<FileRedirect> auto val) {std::println("Redirect to {}", val.file.string());},
             [](std::same_as<PipeRedirect> auto) {std::println("Redirect to Pipe");},
 
-        }, tokenizer.stdout());
+        }, tokenizer.stdout());*/
         
         
         // if (result.has_value()){
         if (result->size() > 0){
             auto command = *result;
-            std::print("Running: ");
+            //TODO: ifbuiltin, handlebuiltin and return true
+            //check command[0]
+            //TODO: still need a handler for a solitary end character
+            /*std::print("Running: ");
             for (const auto& w : command){
                 if (w != nullptr){
                     std::print("{} ", w);
                 }
             }
-            std::println();
+            std::println();*/
             // pid_t pid = fork();
             switch (fork()) {
                 case -1:
                     // std::println(stderr, "Fork failed");
-                    std::perror("Fork failed");
+                    std::perror("Fork:");
                     break;
                 case 0: {
                     //child
@@ -228,6 +236,7 @@ namespace mysh{
             lastPipe = std::nullopt;
         }
         // }
+        return true;
     }
     //maybe we want to do this in the constructor
     void PosixShell::makePipe(){
@@ -239,10 +248,14 @@ namespace mysh{
         //Read end is 0, write end is 1
         pipeOwner[0].reset(pipefd[0]);
         pipeOwner[1].reset(pipefd[1]);
-        std::println("Made pipe. Fds: {} {}", pipefd[0], pipefd[1]);
         // std::println("ctor");
     }
-    void final_posixMain(){
-        PosixShell shell{};
+    bool isInteractive(){
+        return isatty(STDIN_FILENO) != 0;
     }
+
+    void setStdinFile(std::filesystem::path file){
+        
+    }
+
 }

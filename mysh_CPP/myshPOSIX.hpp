@@ -33,7 +33,7 @@ namespace mysh{
             //Call command when encountering and end character
             void main();
             //Call getCommand and erase if Some()
-            void runCommand();
+            bool runCommand();
     };
     bool isInteractive();
     void setStdinFile(std::filesystem::path file);

@@ -7,7 +7,7 @@
 
 
 namespace mysh{
-    void exit(int status_code);
+    [[noreturn]] void exit(int status_code);
     // std::filesystem::path pwd();
     [[nodiscard]]
     std::expected<std::filesystem::path, std::error_code> pwd();

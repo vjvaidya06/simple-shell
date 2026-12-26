@@ -9,7 +9,7 @@ CFLAGS = -std=c++23 -Wall -Wextra -g -MMD -MP
 # clean:
 	# rm -f mysh
 
-SRCS = $(wildcard *.cpp)
+SRCS = $(filter-out myshWindows.cpp, $(wildcard *.cpp))
 OBJS = $(SRCS:.cpp=.o)
 DEPS = $(OBJS:.o=.d)
 TARGET = mysh

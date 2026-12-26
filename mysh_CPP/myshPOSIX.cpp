@@ -243,7 +243,7 @@ namespace mysh{
         if (pipe(pipefd.data())){
             // std::println(stderr, "Pipe failed");
             std::perror("pipe");
-            std::exit(1);
+            mysh::exit(1);
         }
         //Read end is 0, write end is 1
         pipeOwner[0].reset(pipefd[0]);
@@ -254,7 +254,7 @@ namespace mysh{
         char *home = std::getenv("HOME");
         if (home == nullptr){
             std::println(stderr, "$HOME environment variable unset");
-            std::exit(1);
+            mysh::exit(1);
         }
         return std::filesystem::path(home);
     }

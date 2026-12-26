@@ -211,7 +211,7 @@ namespace mysh{
         // for (const auto& t : tokens){
         //     std::print("|{}, size: {}| ", t, t.size());
         // }
-        std::println();
+        // std::println();
         // if (std::holds_alternative<PipeRedirect>(stdoutRedirect)){
         //     swapPipes();
         // }
@@ -243,6 +243,11 @@ namespace mysh{
                 if (isEndChar(tokens[i][0])){
                     command.push_back(nullptr);
                     end_pos = i;
+                    //Solitary end character
+                    if (command.size() == 1){
+                        eraseCommand();
+                        return CommandError(std::unexpect, CommandResult::Empty);
+                    }
                     return CommandError(command);
                 }
                 // if (i > 0){

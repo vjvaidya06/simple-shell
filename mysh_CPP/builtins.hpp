@@ -21,8 +21,6 @@ namespace mysh{
     [[nodiscard]]
     std::expected<std::filesystem::path, std::string> which(const std::filesystem::path executable);
     // bool isBuiltin(const std::string command);
-    [[nodiscard]]
-    bool isBuiltin(std::string_view command);
 }
 
 #endif

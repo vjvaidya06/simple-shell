@@ -1,5 +1,8 @@
+#include <cstdlib>
 #include <print>
 #include <iostream>
+#include <string_view>
+#include <ranges>
 #include "builtins.hpp"
 #include "myshCommon.hpp"
 #if __has_include(<unistd.h>)
@@ -32,9 +35,32 @@ namespace mysh{
     }
     std::vector<std::filesystem::path> getPath(){
 #if __has_include(<unistd.h>)
-        char delimeter = ':';
+        constexpr char delimeter = ':';
 #else
-        char delimeter = ';';
+        constexpr char delimeter = ';';
 #endif
+
+        const char* raw_path = std::getenv("PATH");
+
+        if (raw_path == nullptr){
+            std::println(stderr, "$PATH environment variable unset.");
+            mysh::exit(1);
+        }
+
+        std::vector<std::filesystem::path> dirs{};
+
+        std::string_view path_sv(raw_path);
+        for (const auto part : std::views::split(path_sv, delimeter)){
+            std::string_view entry(part.begin(), part.end());
+            if (!entry.empty()){
+                dirs.emplace_back(std::filesystem::path(entry));
+            }
+        }
+
+        return dirs;
+    }
+    
+    bool isBuiltin(std::string_view command){
+        return (command == "exit" || command == "pwd" || command == "cd" || command == "which");
     }
 }

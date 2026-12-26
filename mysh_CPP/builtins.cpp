@@ -5,7 +5,6 @@
 #include <system_error>
 // #include <print>
 #include <optional>
-#include <array>
 #include "myshCommon.hpp"
 
 #if __has_include(<unistd.h>)
@@ -53,7 +52,6 @@ namespace mysh{
         
     }
 
-    // We'll have to rework this to make it cross platform later
     std::expected<std::filesystem::path, std::string> which(const std::filesystem::path executable){
         // using WhichError = std::expected<std::filesystem::path, std::error_code>;
         using WhichError = std::expected<std::filesystem::path, std::string>;
@@ -67,7 +65,7 @@ namespace mysh{
             }
             return WhichError(std::unexpect, "Executable not found");
         }
-        std::array<std::filesystem::path, 3> paths{"/usr/local/bin", "/usr/bin", "/bin"};
+        std::vector<std::filesystem::path> paths = getPath();
         for (const auto& path : paths){
             if (std::filesystem::exists(path / executable, ec)){
                 if (ec){
@@ -79,10 +77,4 @@ namespace mysh{
         return WhichError(std::unexpect, "Executable not found");
     }
 
-    bool isBuiltin(std::string_view command){
-        if (command == "exit" || command == "pwd" || command == "cd" || command == "which"){
-            return true;
-        }
-        return false;
-    }
 }

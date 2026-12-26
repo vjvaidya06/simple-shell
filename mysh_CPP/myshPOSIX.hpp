@@ -10,28 +10,18 @@
 namespace mysh{
     class Shell{
         private:
-            //Find an RAII way of managing this
-            //use pipefd.data() to get the raw C style array when calling pipe
             std::array<int, 2> pipefd{};
-            //We need a default constructor.
             std::array<unistdHelper::PosixFD, 2> pipeOwner{};
             std::optional<unistdHelper::PosixFD> lastPipe = std::nullopt;
 
-            // void handleRedirect(RedirectionState redirect, int targetFD);
             void handleRedirect(RedirectionState from, RedirectionState to);
             void makePipe();
 
         public:
-            //Set this back to private later
+            //TODO: Write helpers instead of exposing the whole tokenizer class
             Tokenizer tokenizer{};
             // Shell() = default;
             Shell();
-            //Don't forget the Rule of 5
-            // ~Shell();
-            //Read the input, call the tokenizer
-            //Call command when encountering and end character
-            void main();
-            //Call getCommand and erase if Some()
             bool runCommand();
             void reset();
     };

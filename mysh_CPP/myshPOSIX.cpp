@@ -20,12 +20,10 @@ namespace mysh{
         makePipe();
     }
     //Only call inside a child process
-    // void handleRedirect(RedirectionState redirect, int targetFD){
     void Shell::handleRedirect(RedirectionState stdinRedirect, RedirectionState stdoutRedirect){
+        //TODO: Change to std::visit
         if (std::holds_alternative<PipeRedirect>(stdinRedirect)){
-            // if (dup2(pipefd[0], STDIN_FILENO) == -1){
             if (dup2(lastPipe->fd(), STDIN_FILENO) == -1){
-                // std::println(stderr, "dup2");
                 std::perror("dup2");
             }
         }
@@ -34,7 +32,6 @@ namespace mysh{
             auto newIn = unistdHelper::PosixFD::open(filepath, O_RDONLY);
             if (newIn.has_value()){
                 if (dup2(newIn->fd(), STDIN_FILENO) == -1){
-                    // std::println(stderr, "dup2");
                     std::perror("dup2");
                 }
             }else{
@@ -44,17 +41,14 @@ namespace mysh{
         close(pipeOwner[0].release());
         if (std::holds_alternative<PipeRedirect>(stdoutRedirect)){
             if (dup2(pipefd[1], STDOUT_FILENO) == -1){
-                // std::println(stderr, "dup2");
                 std::perror("dup2");
             }
         }
         else if (std::holds_alternative<FileRedirect>(stdoutRedirect)){
             auto filepath = std::get<FileRedirect>(stdoutRedirect).file;
-            // int fo = open(out, O_WRONLY | O_CREAT, 0640);
             auto newOut = unistdHelper::PosixFD::open(filepath, O_WRONLY | O_CREAT, 0640);
             if (newOut.has_value()){
                 if (dup2(newOut->fd(), STDOUT_FILENO) == -1){
-                    // std::println(stderr, "dup2");
                     std::perror("dup2");
                 }
             }else{
@@ -64,31 +58,7 @@ namespace mysh{
         close(pipeOwner[1].release());
     }
     bool Shell::runCommand(){
-        // std::optional<std::vector<const char*>> result = tokenizer.getCommand();
         std::expected<std::vector<const char*>, CommandResult> result = tokenizer.getCommand();
-        // TODO: We use expected now, fix this
-        // std::expected<std::vector<const char*>, CommandResult> result = tokenizer.getCommand();
-        /*if (result.has_value()){
-            for (std::size_t i = 0; i < result->size(); i++){
-                //remember: while *(result+i) would work in C,
-                //the subscript operator is almost surely overloaded here
-                if ((*result)[i] != nullptr){
-                    std::print("{} ", (*result)[i]);
-                }else{
-                    std::print("nullptr ");
-                }
-                // std::printf("%s", i);
-            }
-            tokenizer.eraseCommand();
-            std::println();
-        }*/
-        /*else{
-            auto error = result.error();
-            if (error == CommandResult::Malformed){
-                std::println("Error: malformed command");
-                tokenizer.eraseCommand();
-            }
-        }*/
         if (!result.has_value()){
             switch (result.error()){
                 case CommandResult::Malformed:
@@ -97,7 +67,6 @@ namespace mysh{
                 case CommandResult::Incomplete:
                     return false;
                 case CommandResult::Empty:
-                    // std::println("No command");
                     return false;
             }
             tokenizer.eraseCommand();
@@ -120,7 +89,6 @@ namespace mysh{
         }, tokenizer.stdout());*/
         
         
-        // if (result.has_value()){
         if (result->size() > 0){
             auto command = *result;
             if (isBuiltin(command[0])){
@@ -128,30 +96,18 @@ namespace mysh{
                 tokenizer.eraseCommand();
                 return true;
             }
-            //TODO: ifbuiltin, handlebuiltin and return true
-            //check command[0]
-            //TODO: still need a handler for a solitary end character
-            /*std::print("Running: ");
-            for (const auto& w : command){
-                if (w != nullptr){
-                    std::print("{} ", w);
-                }
-            }
-            std::println();*/
-            // pid_t pid = fork();
             switch (fork()) {
                 case -1:
-                    // std::println(stderr, "Fork failed");
                     std::perror("Fork:");
                     break;
                 case 0: {
                     //child
-                    //Unused file descriptors need to be closed. I can't rely on my destructor.
+                    //Unused file descriptors need to be closed. I can't rely on my destructors.
                     //restore sigint
                     signal(SIGINT, SIG_DFL);
                     handleRedirect(tokenizer.stdin(), tokenizer.stdout());
-                    // auto commandPath = which(std::filesystem::path(command[0]));
                     // This should never be called on a built-in
+                    // The built in case never forks a child
                     auto commandPath = which(command[0]);
                     if (commandPath.has_value()){
                         //const cast is safe here
@@ -176,33 +132,22 @@ namespace mysh{
         }
         tokenizer.eraseCommand();
         if (std::holds_alternative<PipeRedirect>(tokenizer.stdout())){
-            // std::swap(pipefd[0], pipefd[1]);
-            /*int oldPipe = dup(pipefd[1]);
-            if (oldPipe == -1){
-                std::perror("dup");
-            }else{
-                lastPipe = unistdHelper::PosixFD(oldPipe);
-                makePipe();
-            }*/
             lastPipe = std::move(pipeOwner[0]);
             makePipe();
         }else{
             lastPipe = std::nullopt;
         }
-        // }
         return true;
     }
     //maybe we want to do this in the constructor
     void Shell::makePipe(){
         if (pipe(pipefd.data())){
-            // std::println(stderr, "Pipe failed");
             std::perror("pipe");
             mysh::exit(1);
         }
         //Read end is 0, write end is 1
         pipeOwner[0].reset(pipefd[0]);
         pipeOwner[1].reset(pipefd[1]);
-        // std::println("ctor");
     }
     
     void Shell::reset(){

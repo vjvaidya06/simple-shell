@@ -168,7 +168,19 @@ namespace mysh{
     }
 
     void setStdinFile(std::filesystem::path file){
-        
+        if (!std::filesystem::exists(file)){
+            std::println(stderr, "File {} doesn't exist", file.string());
+            mysh::exit(1);
+        }
+        std::expected<unistdHelper::PosixFD, std::error_code> stdinFile = unistdHelper::PosixFD::open(file, O_RDONLY);
+        if (!stdinFile.has_value()){
+            std::println(stderr, "Erroring opening file: {}", stdinFile.error().message());
+            mysh::exit(1);
+        }
+        if (dup2(stdinFile->fd(), STDIN_FILENO) == -1){
+            std::perror("Dup2: ");
+            mysh::exit(1);
+        }
     }
 
 

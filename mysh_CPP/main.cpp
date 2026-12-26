@@ -1,5 +1,4 @@
 #include <cstdlib>
-#include <print>
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -15,12 +14,9 @@ int main (int argc, char **argv) {
         bool interactive = mysh::isInteractive();
         std::filesystem::path home = mysh::getHome();
         if (argc > 1){
-            interactive = true;
+            interactive = false;
             std::filesystem::path stdinFile(argv[1]);
-            if (!std::filesystem::exists(stdinFile)){
-                std::println("File {} doesn't exist", argv[1]);
-                mysh::exit(1);
-            }
+            mysh::setStdinFile(stdinFile);
         }
         mysh::handleCtrlC();
         mysh::Shell shell{};

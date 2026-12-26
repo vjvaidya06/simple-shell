@@ -215,8 +215,12 @@ namespace mysh{
         // if (std::holds_alternative<PipeRedirect>(stdoutRedirect)){
         //     swapPipes();
         // }
-        initializeRedirects();
         using CommandError = std::expected<std::vector<const char*>, CommandResult>;
+        if (state == TokenizerStates::Quote){
+            return CommandError(std::unexpect, CommandResult::Incomplete);
+        }
+
+        initializeRedirects();
         if (tokens.empty()){
             // return std::nullopt;
             // return CommandError(std::unexpect, CommandResult::Incomplete);

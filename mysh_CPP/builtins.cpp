@@ -33,7 +33,7 @@ namespace mysh{
         std::filesystem::path home = getHome();
         if (!destination.has_value()){
             //No argument, go to home
-            std::filesystem::current_path(std::filesystem::canonical(home), ec);
+            std::filesystem::current_path(std::filesystem::canonical(home, ec), ec);
         }
         else{
             std::filesystem::path newdest = *destination;

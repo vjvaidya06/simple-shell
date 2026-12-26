@@ -5,6 +5,7 @@
 #include <system_error>
 #include <format>
 #include <optional>
+#include <print>
 #include "myshCommon.hpp"
 
 #if __has_include(<unistd.h>)
@@ -27,19 +28,19 @@ namespace mysh{
         return Result(cwd);
     }
 
-    std::optional<std::error_code> cd(const std::optional<std::filesystem::path> destination){
+    std::optional<std::error_code> cd(std::optional<std::filesystem::path> destination){
         std::error_code ec{};
         std::filesystem::path home = getHome();
         if (!destination.has_value()){
             //No argument, go to home
-            std::filesystem::current_path(home, ec);
+            std::filesystem::current_path(std::filesystem::canonical(home), ec);
         }
-        else if (destination.value().is_relative()){
-            std::filesystem::current_path(home / *destination, ec);
-        }
-        //Absolute path
         else{
-            std::filesystem::current_path(*destination, ec);
+            std::filesystem::path newdest = *destination;
+            if (newdest.string()[0] == '~'){
+                newdest = home / (newdest.lexically_relative("~/"));
+            }
+            std::filesystem::current_path(std::filesystem::canonical(newdest, ec), ec);
         }
         if (ec){
             return std::optional<std::error_code>(ec);

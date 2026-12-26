@@ -72,12 +72,15 @@ namespace mysh{
 
     //For now I won't support redirection on builtins
     void handleBuiltin(std::vector<const char*> command){
+        if (command.size() == 0 || command[0] == nullptr){
+            return;
+        }
         if (command.size() == 0){
             return;
         }
         std::string_view firstToken(command[0]);
         if (firstToken == "which"){
-            if (command.size() == 1){
+            if (command.size() <= 2){
                 std::println();
                 return;
             }
@@ -100,11 +103,16 @@ namespace mysh{
             std::println("{}", mysh::pwd()->string());
         }
         else if (firstToken == "cd"){
-            if (command.size() == 1){
+            if (command.size() == 2){
                 auto result = mysh::cd(std::nullopt);
                 if (result.has_value()){
                     std::println("{}", result->message());
                 }
+                return;
+            }
+            auto result = mysh::cd(std::filesystem::path(command[1]));
+            if (result.has_value()){
+                std::println("{}", result->message());
             }
         }
     }

@@ -17,9 +17,8 @@
 namespace mysh{
     struct ExitException{
         int code;
-    }
+    };
     void exit(int status_code){
-        // std::exit(status_code);
         throw ExitException{status_code};
     }
     //TODO: Make these std::expected

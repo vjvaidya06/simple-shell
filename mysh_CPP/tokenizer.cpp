@@ -312,4 +312,13 @@ namespace mysh{
         }
         // std::swap()
     }
+
+    void Tokenizer::reset(){
+        command.clear();
+        tokens.clear();
+        state = TokenizerStates::None;
+        end_pos = 0;
+        stdinRedirect = NoRedirect{};
+        stdoutRedirect = NoRedirect{};
+    }
 }

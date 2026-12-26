@@ -252,6 +252,12 @@ namespace mysh{
         pipeOwner[1].reset(pipefd[1]);
         // std::println("ctor");
     }
+    
+    void PosixShell::reset(){
+        tokenizer.reset();
+        lastPipe = std::nullopt;
+    }
+
     std::filesystem::path getHome(){
         char *home = std::getenv("HOME");
         if (home == nullptr){
@@ -267,5 +273,6 @@ namespace mysh{
     void setStdinFile(std::filesystem::path file){
         
     }
+
 
 }

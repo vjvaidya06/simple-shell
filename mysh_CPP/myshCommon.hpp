@@ -8,7 +8,7 @@
 
 namespace mysh{
     void printPrefix(bool interactive, const TokenizerStates& state);
-    void handleBuiltin(std::vector<const char*> command);
+    void handleBuiltin(const std::vector<const char*>& command);
     std::vector<std::filesystem::path> getPath();
     [[nodiscard]]
     bool isBuiltin(std::string_view command);

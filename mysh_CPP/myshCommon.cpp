@@ -71,7 +71,7 @@ namespace mysh{
     }
 
     //For now I won't support redirection on builtins
-    void handleBuiltin(std::vector<const char*> command){
+    void handleBuiltin(const std::vector<const char*>& command){
         if (command.size() == 0 || command[0] == nullptr){
             return;
         }
